@@ -63,12 +63,14 @@ async def save_pdf(
     """
     if not url and html is None:
         raise InvalidInputError("Provide either url or html.")
+    if args_dict is not None and not isinstance(args_dict, dict):
+        raise TypeError("args_dict must be a dictionary; string evaluation is no longer supported.")
+    if args_upd is not None and not isinstance(args_upd, dict):
+        raise TypeError("args_upd must be a dictionary; string evaluation is no longer supported.")
 
     legacy = dict(args_dict or {})
     if args_upd:
         legacy.update(args_upd)
-    if isinstance(args_dict, str) or isinstance(args_upd, str):
-        raise TypeError("String-evaluated options were removed; pass dictionaries instead.")
 
     pdf_config = dict(DEFAULT_PDF_OPTIONS)
     legacy_pdf = dict(legacy.get("pdf") or {})
