@@ -1,10 +1,41 @@
-*.egg-info
-*.whl
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Packaging and build artifacts
+*.egg-info/
+.eggs/
 build/
 dist/
-__pycache__/
-htmlcov/
+wheels/
+pip-wheel-metadata/
 
+# Test and coverage output
+.pytest_cache/
 .coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
 
-_build/
+# Type checker and linter caches
+.mypy_cache/
+.pyright/
+.ruff_cache/
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS-generated files
+.DS_Store
+Thumbs.db
