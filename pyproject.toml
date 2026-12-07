@@ -3,7 +3,7 @@ requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [project]
-name = "pyppdf"
+name = "pywebpdf"
 version = "1.0.0"
 description = "Async HTML and webpage to PDF conversion using Playwright."
 readme = "README.md"
@@ -29,10 +29,10 @@ dependencies = ["playwright>=1.50,<2"]
 test = ["pytest>=8", "pytest-asyncio>=0.24"]
 
 [project.scripts]
-pyppdf = "pyppdf.cli:main"
+pywebpdf = "pywebpdf.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["pyppdf"]
+packages = ["pywebpdf"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

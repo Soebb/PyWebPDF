@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [master, modernize-playwright]
+    branches: [master, main, modernize-playwright]
   pull_request:
   workflow_dispatch:
 

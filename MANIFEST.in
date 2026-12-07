@@ -1,3 +1,0 @@
-include pyppdf/*
-include versioneer.py
-include LICENSE
