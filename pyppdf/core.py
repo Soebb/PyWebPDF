@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -59,8 +58,8 @@ async def save_pdf(
 ) -> bytes:
     """Render a URL or HTML string to PDF and return the PDF bytes.
 
-    The first seven parameters retain the positional layout of the historical
-    pyppdf API. New code should prefer the explicit keyword-only options.
+    The first seven parameters retain the historical positional layout.
+    New code should prefer the explicit keyword-only options.
     """
     if not url and html is None:
         raise InvalidInputError("Provide either url or html.")
@@ -72,11 +71,17 @@ async def save_pdf(
         raise TypeError("String-evaluated options were removed; pass dictionaries instead.")
 
     pdf_config = dict(DEFAULT_PDF_OPTIONS)
-    pdf_config.update(legacy.get("pdf") or {})
+    legacy_pdf = dict(legacy.get("pdf") or {})
+    if "printBackground" in legacy_pdf:
+        legacy_pdf["print_background"] = legacy_pdf.pop("printBackground")
+    pdf_config.update(legacy_pdf)
     pdf_config.update(pdf_options or {})
 
     nav_config = dict(DEFAULT_NAVIGATION_OPTIONS)
-    nav_config.update(legacy.get("goto") or {})
+    legacy_goto = dict(legacy.get("goto") or {})
+    if "waitUntil" in legacy_goto:
+        legacy_goto["wait_until"] = legacy_goto.pop("waitUntil")
+    nav_config.update(legacy_goto)
     nav_config.update(navigation_options or {})
     if timeout is not None:
         nav_config["timeout"] = int(timeout * 1000)
@@ -85,20 +90,22 @@ async def save_pdf(
     legacy_launch = legacy.get("launch") or {}
     if isinstance(legacy_launch, dict):
         browser_config.setdefault("args", legacy_launch.get("args", []))
+    browser_config.setdefault("args", ["--no-sandbox", "--disable-setuid-sandbox"])
 
     target_url: str | None = None
     content = html
     if url:
-        candidate = Path(url).expanduser()
-        if candidate.is_file():
-            target_url = candidate.resolve().as_uri()
+        if "://" not in url:
+            candidate = Path(url).expanduser()
+            if candidate.is_file():
+                target_url = candidate.resolve().as_uri()
+            else:
+                target_url = _normalise_url(url)
         else:
             target_url = _normalise_url(url)
         content = None
-    elif goto == "temp":
-        # The old temporary-file mode is no longer needed; set_content avoids
-        # shared temporary filenames and is safe for concurrent conversions.
-        target_url = None
+    elif goto not in (None, "setContent", "temp", "data-text-html"):
+        raise InvalidInputError(f"Unsupported HTML navigation mode: {goto}")
 
     destination = Path(output_file).expanduser() if output_file else None
     if destination:
@@ -109,11 +116,7 @@ async def save_pdf(
     async with async_playwright() as playwright:
         browser: Browser | None = None
         try:
-            browser = await playwright.chromium.launch(
-                headless=True,
-                args=["--no-sandbox", "--disable-setuid-sandbox"],
-                **browser_config,
-            )
+            browser = await playwright.chromium.launch(headless=True, **browser_config)
             page = await browser.new_page()
             if target_url:
                 await page.goto(target_url, **nav_config)
