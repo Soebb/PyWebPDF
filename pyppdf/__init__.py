@@ -1,5 +1,5 @@
-from ._version import get_versions
-__version__ = get_versions()['version']
-del get_versions
+"""Public API for pyppdf."""
 
-from .pyppeteer_pdf import save_pdf, main, PyppdfError
+from .core import InvalidInputError, PyppdfError, main, save_pdf
+
+__all__ = ["InvalidInputError", "PyppdfError", "main", "save_pdf"]
