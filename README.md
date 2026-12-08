@@ -6,19 +6,20 @@ A small asynchronous Python library and CLI for converting webpages or HTML into
 
 ## Requirements
 - Python 3.10+
-- Playwright
-- Chromium installed for Playwright
+- Playwright (installed automatically as a package dependency)
 
 ## Installation
+Install PyWebPDF:
 ```bash
-python -m pip install "git+https://github.com/Soebb/PyWebPDF.git@modernize-playwright"
-python -m playwright install chromium
+python -m pip install "git+https://github.com/Soebb/PyWebPDF.git@main"
 ```
 
-On Linux servers, install the browser's system dependencies too:
-```bash
-python -m playwright install --with-deps chromium
-```
+**Chromium is installed automatically the first time the library renders a PDF**, if the matching Playwright browser executable is not already present.
+
+- **Linux:** PyWebPDF runs `python -m playwright install --with-deps chromium`, which also installs the required operating-system packages. Installing system packages may require root/sudo privileges.
+- **Windows:** PyWebPDF runs `python -m playwright install chromium`. The `--with-deps` option is Linux-specific; Windows does not need Playwright to install Linux system packages.
+
+If Chromium is already installed in Playwright's browser cache, the installation command is skipped. Playwright also avoids downloading an already-present matching browser revision.
 
 ## Python API
 ```python
@@ -47,7 +48,7 @@ The function returns PDF bytes whether or not `output_file` is supplied.
 pywebpdf https://example.com --out example.pdf
 echo '<h1>Hello</h1>' | pywebpdf --out hello.pdf
 ```
-Without `--out`, the CLI writes base64-encoded PDF bytes to stdout.
+Chromium is checked and installed automatically when the CLI performs its first conversion. Without `--out`, the CLI writes base64-encoded PDF bytes to stdout.
 
 ## API notes
 - `save_pdf` is asynchronous; call it with `await`.
@@ -57,9 +58,10 @@ Without `--out`, the CLI writes base64-encoded PDF bytes to stdout.
 ## Development
 ```bash
 python -m pip install -e ".[test]"
-python -m playwright install chromium
 pytest
 ```
+
+The test suite installs Chromium through the same module-level first-use behavior.
 
 ## License
 MIT
