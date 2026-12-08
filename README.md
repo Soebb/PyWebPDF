@@ -9,17 +9,12 @@ A small asynchronous Python library and CLI for converting webpages or HTML into
 - Playwright (installed automatically as a package dependency)
 
 ## Installation
-Install PyWebPDF:
+
 ```bash
-python -m pip install "git+https://github.com/Soebb/PyWebPDF.git@main"
+pip install "git+https://github.com/Soebb/PyWebPDF.git@main"
 ```
 
 **Chromium is installed automatically the first time the library renders a PDF**, if the matching Playwright browser executable is not already present.
-
-- **Linux:** PyWebPDF runs `python -m playwright install --with-deps chromium`, which also installs the required operating-system packages. Installing system packages may require root/sudo privileges.
-- **Windows:** PyWebPDF runs `python -m playwright install chromium`. The `--with-deps` option is Linux-specific; Windows does not need Playwright to install Linux system packages.
-
-If Chromium is already installed in Playwright's browser cache, the installation command is skipped. Playwright also avoids downloading an already-present matching browser revision.
 
 ## Python API
 ```python
