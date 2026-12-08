@@ -1,6 +1,7 @@
 """Async webpage and HTML to PDF conversion powered by Playwright."""
 from __future__ import annotations
 
+import asyncio
 import subprocess
 import sys
 from pathlib import Path
@@ -99,7 +100,8 @@ async def save_pdf(
         # rather than relying on a system-installed Chrome/Chromium.
         if not Path(playwright.chromium.executable_path).is_file():
             try:
-                _install_chromium()
+                # The browser download can take time; keep the event loop responsive.
+                await asyncio.to_thread(_install_chromium)
             except (OSError, subprocess.CalledProcessError) as exc:
                 raise PyWebPDFError(
                     "Could not install Playwright Chromium automatically. "
