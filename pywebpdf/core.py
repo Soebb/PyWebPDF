@@ -1,15 +1,27 @@
 """Async webpage and HTML to PDF conversion powered by Playwright."""
 from __future__ import annotations
+
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
-from playwright.async_api import Browser, Error as PlaywrightError, TimeoutError as PlaywrightTimeoutError, async_playwright
+
+from playwright.async_api import (
+    Browser,
+    Error as PlaywrightError,
+    TimeoutError as PlaywrightTimeoutError,
+    async_playwright,
+)
+
 
 class PyWebPDFError(Exception):
     """Base exception raised by PyWebPDF."""
 
+
 class InvalidInputError(PyWebPDFError, ValueError):
     """Raised when neither a valid URL nor HTML is supplied."""
+
 
 DEFAULT_PDF_OPTIONS: dict[str, Any] = {
     "format": "A4",
@@ -18,6 +30,24 @@ DEFAULT_PDF_OPTIONS: dict[str, Any] = {
 }
 DEFAULT_NAVIGATION_OPTIONS: dict[str, Any] = {"wait_until": "networkidle", "timeout": 60_000}
 
+
+def _chromium_install_command(platform: str | None = None) -> list[str]:
+    """Build the platform-appropriate Playwright Chromium installation command."""
+    current_platform = platform or sys.platform
+    command = [sys.executable, "-m", "playwright", "install"]
+    # Playwright's OS package dependency installer is Linux-specific.
+    if current_platform.startswith("linux"):
+        command.extend(["--with-deps", "chromium"])
+    else:
+        command.append("chromium")
+    return command
+
+
+def _install_chromium() -> None:
+    """Install Chromium only when the Playwright-managed browser is missing."""
+    subprocess.run(_chromium_install_command(), check=True)
+
+
 def _normalise_url(url: str) -> str:
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https", "file"}:
@@ -25,6 +55,7 @@ def _normalise_url(url: str) -> str:
     if parsed.scheme in {"http", "https"} and not parsed.hostname:
         raise InvalidInputError("URL must include a hostname.")
     return url
+
 
 async def save_pdf(
     output_file: str | Path | None = None,
@@ -39,6 +70,7 @@ async def save_pdf(
     """Render a URL or HTML string to PDF and return its bytes.
 
     If output_file is provided, the PDF is also written to that path.
+    Chromium is installed automatically on first use when it is missing.
     """
     if not url and html is None:
         raise InvalidInputError("Provide either url or html.")
@@ -61,7 +93,19 @@ async def save_pdf(
     if destination:
         destination = destination.resolve()
         destination.parent.mkdir(parents=True, exist_ok=True)
+
     async with async_playwright() as playwright:
+        # Playwright pins a specific Chromium build. Check its exact executable
+        # rather than relying on a system-installed Chrome/Chromium.
+        if not Path(playwright.chromium.executable_path).is_file():
+            try:
+                _install_chromium()
+            except (OSError, subprocess.CalledProcessError) as exc:
+                raise PyWebPDFError(
+                    "Could not install Playwright Chromium automatically. "
+                    "On Linux, rerun with sufficient privileges to install system dependencies."
+                ) from exc
+
         browser: Browser | None = None
         try:
             browser = await playwright.chromium.launch(headless=True, **browser_config)
